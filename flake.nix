@@ -61,7 +61,8 @@
             postInstall = ''
               install -Dm644 target/xdgen/app.desktop $out/share/applications/com.user.CosmicAppletStayAwake.desktop
               install -Dm644 target/xdgen/app.metainfo.xml $out/share/metainfo/com.user.CosmicAppletStayAwake.metainfo.xml
-              install -Dm644 resources/icon.svg $out/share/icons/hicolor/scalable/apps/com.user.CosmicAppletStayAwake.svg
+              install -Dm644 resources/awake.svg $out/share/icons/hicolor/scalable/apps/com.user.CosmicAppletStayAwake-awake-symbolic.svg
+              install -Dm644 resources/moon.svg $out/share/icons/hicolor/scalable/apps/com.user.CosmicAppletStayAwake-moon-symbolic.svg
             '';
             meta = {
               description = "Keep the system awake while the lid is closed.";
