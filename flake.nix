@@ -2,7 +2,7 @@
   description = "COSMIC applet that keeps the system awake while the lid is closed";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
     crane.url = "github:ipetkov/crane";
   };
@@ -41,11 +41,14 @@
             pkg-config
             libcosmicAppHook
           ];
-          buildInputs = with pkgs; [
-            fontconfig
-            freetype
-            mesa
-          ] ++ linkLibs;
+          buildInputs =
+            with pkgs;
+            [
+              fontconfig
+              freetype
+              mesa
+            ]
+            ++ linkLibs;
         };
 
         craneLib = crane.mkLib pkgs;
@@ -87,11 +90,14 @@
             rustfmt
           ];
           nativeBuildInputs = with pkgs; [ pkg-config ];
-          buildInputs = with pkgs; [
-            fontconfig
-            freetype
-            mesa
-          ] ++ linkLibs;
+          buildInputs =
+            with pkgs;
+            [
+              fontconfig
+              freetype
+              mesa
+            ]
+            ++ linkLibs;
           RUSTFLAGS = lib.concatStringsSep " " (
             map (libName: "-C link-arg=-l${libName}") [
               "EGL"
