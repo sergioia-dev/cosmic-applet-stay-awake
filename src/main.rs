@@ -5,6 +5,7 @@ mod bluetooth;
 mod i18n;
 mod inhibitor;
 mod lid_display;
+mod screensaver;
 
 fn main() -> cosmic::iced::Result {
     // Get the system's preferred languages.

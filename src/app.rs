@@ -5,6 +5,7 @@ use std::sync::Arc;
 use crate::fl;
 use crate::inhibitor::{self, InhibitLock};
 use crate::lid_display;
+use crate::screensaver::{self, ScreenSaverInhibit};
 use cosmic::iced::platform_specific::shell::wayland::commands::popup::{destroy_popup, get_popup};
 use cosmic::iced::{Limits, Subscription, window::Id};
 use cosmic::prelude::*;
@@ -22,6 +23,8 @@ pub struct AppModel {
     stay_awake: bool,
     /// Held while awake; dropping it releases the logind inhibitor.
     inhibit: Option<Arc<InhibitLock>>,
+    /// Held while awake; dropping it releases the cosmic-idle inhibitor cookie.
+    screensaver: Option<Arc<ScreenSaverInhibit>>,
     /// Task powering the internal panel off while the lid is closed.
     lid_watcher: Option<tokio::task::JoinHandle<()>>,
 }
@@ -32,7 +35,10 @@ pub enum Message {
     TogglePopup,
     PopupClosed(Id),
     ToggleStayAwake(bool),
-    InhibitAcquired(Option<Arc<InhibitLock>>),
+    InhibitAcquired {
+        lock: Option<Arc<InhibitLock>>,
+        screensaver: Option<Arc<ScreenSaverInhibit>>,
+    },
 }
 
 /// Create a COSMIC application from the app model
@@ -121,28 +127,41 @@ impl cosmic::Application for AppModel {
                 self.stay_awake = true;
                 self.lid_watcher = Some(lid_display::spawn());
                 return cosmic::task::future(async {
-                    match inhibitor::acquire().await {
-                        Ok(lock) => Message::InhibitAcquired(Some(Arc::new(lock))),
+                    let lock = match inhibitor::acquire().await {
+                        Ok(lock) => Some(Arc::new(lock)),
                         Err(why) => {
                             eprintln!("failed to acquire logind inhibitor: {why}");
-                            Message::InhibitAcquired(None)
+                            None
                         }
-                    }
+                    };
+                    let screensaver = match screensaver::acquire().await {
+                        Ok(inhibit) => Some(Arc::new(inhibit)),
+                        Err(why) => {
+                            eprintln!("failed to acquire screensaver inhibitor: {why}");
+                            None
+                        }
+                    };
+                    Message::InhibitAcquired { lock, screensaver }
                 });
             }
             Message::ToggleStayAwake(false) => {
                 self.stay_awake = false;
                 self.inhibit = None;
+                self.screensaver = None;
                 self.stop_lid_watcher();
                 // The lid may be closed, so make sure the panel comes back on.
                 lid_display::enable_internal();
             }
-            Message::InhibitAcquired(Some(lock)) => {
+            Message::InhibitAcquired {
+                lock: Some(lock),
+                screensaver,
+            } => {
                 if self.stay_awake {
                     self.inhibit = Some(lock);
+                    self.screensaver = screensaver;
                 }
             }
-            Message::InhibitAcquired(None) => {
+            Message::InhibitAcquired { lock: None, .. } => {
                 if self.stay_awake {
                     // Without the inhibitor the applet cannot do what the toggler promises.
                     eprintln!("stay-awake could not be enabled; turning it off");
