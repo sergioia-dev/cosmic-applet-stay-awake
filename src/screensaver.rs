@@ -13,6 +13,9 @@ const INTERFACE: &str = "org.freedesktop.ScreenSaver";
 #[derive(Debug)]
 pub struct ScreenSaverInhibit {
     cookie: u32,
+    // cosmic-idle drops inhibitors when the client's D-Bus name disconnects,
+    // so the connection must outlive acquire().
+    _connection: zbus::Connection,
 }
 
 /// Disables cosmic-idle's idle lock and suspend timers until the cookie is released.
@@ -27,7 +30,10 @@ pub async fn acquire() -> zbus::Result<ScreenSaverInhibit> {
         )
         .await?;
 
-    Ok(ScreenSaverInhibit { cookie })
+    Ok(ScreenSaverInhibit {
+        cookie,
+        _connection: connection,
+    })
 }
 
 impl Drop for ScreenSaverInhibit {
